@@ -1,0 +1,44 @@
+{
+    "name": "eslam-dev/laravel-searchable",
+    "description": "Laravel Searchable — dedicated searchable columns for Eloquent with cleaning, FULLTEXT search, and rebuild tooling",
+    "keywords": ["laravel", "laravel-searchable", "search", "searchable", "fulltext", "mysql", "eloquent"],
+    "type": "library",
+    "license": "MIT",
+    "authors": [
+        {
+            "name": "eslam-dev",
+            "homepage": "https://github.com/eslam-dev"
+        }
+    ],
+    "require": {
+        "php": "^8.2",
+        "illuminate/support": "^12.0",
+        "illuminate/database": "^12.0",
+        "illuminate/console": "^12.0",
+        "illuminate/contracts": "^12.0"
+    },
+    "require-dev": {
+        "orchestra/testbench": "^10.0",
+        "phpunit/phpunit": "^11.0",
+        "mockery/mockery": "^1.6"
+    },
+    "autoload": {
+        "psr-4": {
+            "EslamDev\\SearchableColumns\\": "src/"
+        }
+    },
+    "autoload-dev": {
+        "psr-4": {
+            "EslamDev\\SearchableColumns\\Tests\\": "tests/"
+        }
+    },
+    "extra": {
+        "laravel": {
+            "providers": [
+                "EslamDev\\SearchableColumns\\SearchableColumnsServiceProvider"
+            ]
+        }
+    },
+    "minimum-stability": "stable",
+    "prefer-stable": true
+}
