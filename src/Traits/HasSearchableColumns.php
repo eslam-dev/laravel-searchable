@@ -74,6 +74,28 @@ trait HasSearchableColumns
             return $this->getValueFromRelation($source);
         }
         
+        // For translatable attributes, get the raw value from attributes array
+        // to avoid Spatie Translatable accessor returning only current locale
+        if ($this->isTranslatableAttribute($source)) {
+            $rawValue = $this->getAttributes()[$source] ?? null;
+            
+            // If it's a JSON string, decode it to array
+            if (is_string($rawValue)) {
+                $decoded = json_decode($rawValue, true);
+                if (is_array($decoded) && json_last_error() === JSON_ERROR_NONE) {
+                    return $decoded;
+                }
+            }
+            
+            // If it's already an array, return it
+            if (is_array($rawValue)) {
+                return $rawValue;
+            }
+            
+            // Fallback to the raw value
+            return $rawValue;
+        }
+        
         $value = $this->getAttribute($source);
         
         if (is_array($value) && $this->isTranslatableAttribute($source)) {
@@ -217,9 +239,32 @@ trait HasSearchableColumns
         return array_keys($this->getSearchableColumnsConfig());
     }
 
+    /**
+     * Clean the search term using the same rules applied to stored data.
+     */
+    protected function cleanSearchTerm(string $term): string
+    {
+        $textCleaner = app(TextCleaner::class);
+        
+        $cleanedTerm = $textCleaner->clean($term, array_merge(
+            $this->getSearchableCleaningRules(),
+            [
+                'extract_translations' => false, // Search term is never an array
+            ]
+        ));
+        
+        return $cleanedTerm ?? '';
+    }
+
     public function scopeSearch($query, string $term)
     {
         if (empty(trim($term))) {
+            return $query;
+        }
+        
+        $cleanedTerm = $this->cleanSearchTerm($term);
+        
+        if (empty($cleanedTerm)) {
             return $query;
         }
         
@@ -229,11 +274,11 @@ trait HasSearchableColumns
             return $query;
         }
         
-        return $query->where(function ($q) use ($columns, $term) {
+        return $query->where(function ($q) use ($columns, $cleanedTerm) {
             foreach ($columns as $column) {
                 $q->orWhereRaw(
                     "MATCH({$column}) AGAINST(? IN NATURAL LANGUAGE MODE)",
-                    [$term]
+                    [$cleanedTerm]
                 );
             }
         });
@@ -245,13 +290,19 @@ trait HasSearchableColumns
             return $query;
         }
         
+        $cleanedTerm = $this->cleanSearchTerm($term);
+        
+        if (empty($cleanedTerm)) {
+            return $query;
+        }
+        
         $columns = is_array($columns) ? $columns : [$columns];
         
-        return $query->where(function ($q) use ($columns, $term) {
+        return $query->where(function ($q) use ($columns, $cleanedTerm) {
             foreach ($columns as $column) {
                 $q->orWhereRaw(
                     "MATCH({$column}) AGAINST(? IN NATURAL LANGUAGE MODE)",
-                    [$term]
+                    [$cleanedTerm]
                 );
             }
         });
@@ -263,12 +314,18 @@ trait HasSearchableColumns
             return $query;
         }
         
+        $cleanedTerm = $this->cleanSearchTerm($term);
+        
+        if (empty($cleanedTerm)) {
+            return $query;
+        }
+        
         $columns = is_array($columns) ? $columns : $this->getSearchableColumnNames();
         $columns = is_array($columns) ? $columns : [$columns];
         
-        return $query->where(function ($q) use ($columns, $term) {
+        return $query->where(function ($q) use ($columns, $cleanedTerm) {
             foreach ($columns as $column) {
-                $q->orWhere($column, 'LIKE', '%'.$term.'%');
+                $q->orWhere($column, 'LIKE', '%'.$cleanedTerm.'%');
             }
         });
     }

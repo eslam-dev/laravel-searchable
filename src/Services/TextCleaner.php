@@ -148,7 +148,15 @@ class TextCleaner
     {
         $separator = $separator ?? $this->config['default_separator'] ?? ' ';
         
-        $cleaned = array_filter($values, fn($v) => !empty($v));
+        // Process each value - if it's an array (translatable field), extract all translations
+        $processedValues = array_map(function ($value) {
+            if (is_array($value)) {
+                return implode(' ', array_values($value));
+            }
+            return $value;
+        }, $values);
+        
+        $cleaned = array_filter($processedValues, fn($v) => !empty($v));
         
         return implode($separator, $cleaned);
     }
